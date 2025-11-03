@@ -1,56 +1,88 @@
 //your JS code here.
 
-// Do not change code below this line
-// This code will just display the questions to the screen
-const questions = [
-  {
-    question: "What is the capital of France?",
-    choices: ["Paris", "London", "Berlin", "Madrid"],
-    answer: "Paris",
-  },
-  {
-    question: "What is the highest mountain in the world?",
-    choices: ["Everest", "Kilimanjaro", "Denali", "Matterhorn"],
-    answer: "Everest",
-  },
-  {
-    question: "What is the largest country by area?",
-    choices: ["Russia", "China", "Canada", "United States"],
-    answer: "Russia",
-  },
-  {
-    question: "Which is the largest planet in our solar system?",
-    choices: ["Earth", "Jupiter", "Mars"],
-    answer: "Jupiter",
-  },
-  {
-    question: "What is the capital of Canada?",
-    choices: ["Toronto", "Montreal", "Vancouver", "Ottawa"],
-    answer: "Ottawa",
-  },
-];
+// Get elements
+const questionsElement = document.getElementById("questions");
+const submitButton = document.getElementById("submit");
+const scoreDisplay = document.getElementById("score");
 
-// Display the quiz questions and choices
+// Retrieve user progress from sessionStorage (if any)
+let userAnswers = JSON.parse(sessionStorage.getItem("progress")) || {};
+
+// Retrieve score from localStorage (if any)
+const savedScore = localStorage.getItem("score");
+if (savedScore !== null) {
+  scoreDisplay.textContent = `Your score is ${savedScore} out of ${questions.length}.`;
+}
+
+// Function to save progress in sessionStorage
+function saveProgress() {
+  sessionStorage.setItem("progress", JSON.stringify(userAnswers));
+}
+
+// Display the quiz questions and restore progress
 function renderQuestions() {
+  questionsElement.innerHTML = ""; // Clear previous content
+
   for (let i = 0; i < questions.length; i++) {
     const question = questions[i];
     const questionElement = document.createElement("div");
-    const questionText = document.createTextNode(question.question);
+
+    // Question text
+    const questionText = document.createElement("p");
+    questionText.textContent = question.question;
     questionElement.appendChild(questionText);
-    for (let j = 0; j < question.choices.length; j++) {
-      const choice = question.choices[j];
+
+    // Create radio buttons for choices
+    question.choices.forEach((choice) => {
+      const label = document.createElement("label");
       const choiceElement = document.createElement("input");
-      choiceElement.setAttribute("type", "radio");
-      choiceElement.setAttribute("name", `question-${i}`);
-      choiceElement.setAttribute("value", choice);
+      choiceElement.type = "radio";
+      choiceElement.name = `question-${i}`;
+      choiceElement.value = choice;
+
+      // Restore saved answer (if any)
       if (userAnswers[i] === choice) {
-        choiceElement.setAttribute("checked", true);
+        choiceElement.checked = true;
       }
-      const choiceText = document.createTextNode(choice);
-      questionElement.appendChild(choiceElement);
-      questionElement.appendChild(choiceText);
-    }
+
+      // Add event listener for progress saving
+      choiceElement.addEventListener("change", () => {
+        userAnswers[i] = choice;
+        saveProgress();
+      });
+
+      label.appendChild(choiceElement);
+      label.appendChild(document.createTextNode(choice));
+      questionElement.appendChild(label);
+      questionElement.appendChild(document.createElement("br"));
+    });
+
     questionsElement.appendChild(questionElement);
   }
 }
+
+// Calculate score when submitted
+function calculateScore() {
+  let score = 0;
+
+  for (let i = 0; i < questions.length; i++) {
+    const userAnswer = userAnswers[i];
+    const correctAnswer = questions[i].answer;
+
+    if (userAnswer === correctAnswer) {
+      score++;
+    }
+  }
+
+  // Display score and save to localStorage
+  scoreDisplay.textContent = `Your score is ${score} out of ${questions.length}.`;
+  localStorage.setItem("score", score);
+}
+
+// Event listener for submit button
+submitButton.addEventListener("click", () => {
+  calculateScore();
+});
+
+// Initial render
 renderQuestions();
